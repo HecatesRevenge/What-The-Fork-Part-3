@@ -2,6 +2,20 @@
 const chatMessages = document.getElementById("chatMessages");
 const chatInput = document.getElementById("chatInput");
 const chatSend = document.getElementById("chatSend");
+const connection = new signalR.HubConnectionBuilder().withUrl("/chatHub").build();
+let replyBubble = null;
+let replyText = "";
+
+connection.on("ReceivePiece", function (piece) {
+    replyText += piece;
+    replyBubble.classList.remove("thinking");
+    replyBubble.textContent = replyText;
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+});
+
+connection.start().catch(function () {
+    console.log("SignalR did not connect, so replies will arrive all at once.");
+});
 
 function escapeHtml(text) {
     const div = document.createElement("div");
@@ -30,11 +44,13 @@ async function sendMessage() {
     addBubble(message, "user");
     chatInput.value = "";
     chatSend.disabled = true;
-    const replyBubble = addBubble("Thinking...", "assistant thinking");
+    replyBubble = addBubble("Thinking...", "assistant thinking");
+    replyText = "";
 
     const form = new FormData();
     form.append("message", message);
     form.append("filters", document.getElementById("chatFilters").value);
+    form.append("connectionId", connection.connectionId || "");
 
     try {
         const response = await fetch("/Chat/Send", { method: "POST", body: form });

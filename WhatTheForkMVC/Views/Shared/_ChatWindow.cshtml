@@ -1,7 +1,7 @@
-﻿@using WhatTheForkMVC.Classes.Chatbot
+﻿@using Microsoft.Extensions.AI
 @if (SessionUser.IsLoggedIn(Context.Session))
 {
-    List<ChatTurn> turns = ChatHistory.Load(Context.Session);
+    List<ChatMessage> messages = ChatHistory.Load(Context.Session);
 
     <button id="chatToggle" class="btn btn-wtf chat-toggle" type="button">Ask for recommendations</button>
 
@@ -12,18 +12,20 @@
         </div>
 
         <div id="chatMessages" class="chat-messages">
-            @if (turns.Count == 0)
+            @if (messages.Count == 0)
             {
-                <div class="chat-bubble assistant">Hi! Struggling to decide what you're in the mood for? I'll suggest a few places.</div>
+                <div class="chat-bubble assistant">Hi! Tell me what you're in the mood for and I'll suggest a few places.</div>
             }
-            @foreach (ChatTurn turn in turns)
+            @foreach (ChatMessage chatMessage in messages)
             {
-                <div class="chat-bubble @turn.Role">@turn.Text</div>
+                if (ChatHistory.IsBubble(chatMessage))
+                {
+                    <div class="chat-bubble @ChatHistory.GetRoleName(chatMessage)">@chatMessage.Text</div>
+                }
             }
         </div>
 
         <p class="chat-privacy">Your reviews and searches are sent to an AI service to make suggestions.</p>
-
 
         <div class="chat-input-row">
             <input id="chatInput" class="form-control" type="text" maxlength="500" placeholder="Like Thai, but cheaper..." />
@@ -31,6 +33,6 @@
         </div>
         <input id="chatFilters" type="hidden" value="@ViewData["Criteria"]" />
     </div>
-
+    <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
     <script src="~/js/chat.js" asp-append-version="true"></script>
 }

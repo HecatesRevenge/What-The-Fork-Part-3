@@ -1,11 +1,16 @@
 using Anthropic;
 using Microsoft.Extensions.AI;
+using WhatTheForkMVC.Hubs;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession();
+builder.Services.AddSignalR();
+
 
 String apiKey = builder.Configuration["Anthropic:ApiKey"];
 String model = builder.Configuration["Anthropic:Model"];
@@ -35,6 +40,7 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Account}/{action=Login}/{id?}");
-
+app.MapHub<ChatHub>("/chatHub");
+app.MapHub<RestaurantHub>("/restaurantHub");
 
 app.Run();

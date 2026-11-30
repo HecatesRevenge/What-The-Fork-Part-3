@@ -1,42 +1,55 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text.Json;
-namespace WhatTheForkMVC.Classes.Chatbot
-{
+using Microsoft.Extensions.AI;
 
-    public class ChatTurn
-    {
-        public String Role { get; set; }
-        public String Text { get; set; }
-    }
+namespace WhatTheForkMVC.Classes
+{
     public class ChatHistory
     {
         private const String SessionKey = "ChatHistory";
-        private const int MaxTurns = 20;
+        private const int MaxMessages = 40;
 
-        public static List<ChatTurn> Load(ISession session)
+        public static List<ChatMessage> Load(ISession session)
         {
             String json = session.GetString(SessionKey);
-            if (json==null)
+            if (json == null)
             {
-                return new List<ChatTurn>();
+                return new List<ChatMessage>();
             }
-
-            return JsonSerializer.Deserialize<List<ChatTurn>>(json);
+            return JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions);
         }
 
-        public static void Save(ISession session, List<ChatTurn> turns)
+        public static void Save(ISession session, List<ChatMessage> messages)
         {
-            while (turns.Count > MaxTurns)
+            while (messages.Count > MaxMessages || (messages.Count > 0 && messages[0].Role != ChatRole.User))
             {
-                turns.RemoveAt(0);
+                messages.RemoveAt(0);
             }
-            session.SetString(SessionKey, JsonSerializer.Serialize(turns));
+            session.SetString(SessionKey, JsonSerializer.Serialize(messages, AIJsonUtilities.DefaultOptions));
         }
 
         public static void Clear(ISession session)
         {
             session.Remove(SessionKey);
+        }
+
+        public static bool IsBubble(ChatMessage message)
+        {
+            if (message.Role != ChatRole.User && message.Role != ChatRole.Assistant)
+            {
+                return false;
+            }
+            return message.Text != "";
+        }
+
+        public static String GetRoleName(ChatMessage message)
+        {
+            if (message.Role == ChatRole.User)
+            {
+                return "user";
+            }
+            return "assistant";
         }
     }
 }

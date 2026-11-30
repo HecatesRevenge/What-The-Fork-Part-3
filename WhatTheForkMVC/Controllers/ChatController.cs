@@ -2,10 +2,12 @@
 using Microsoft.Extensions.AI;
 using System;
 using System.Collections.Generic;
-using System.Threading;
+using System.Threading.Tasks;
 using WhatTheForkMVC.Classes;
-using WhatTheForkMVC.Classes.Chatbot;
 using WhatTheForkMVC.Classes.Login;
+using WhatTheForkMVC.Chatbot;
+using Microsoft.AspNetCore.SignalR;
+using WhatTheForkMVC.Hubs;
 
 namespace WhatTheForkMVC.Controllers
 {
@@ -13,17 +15,21 @@ namespace WhatTheForkMVC.Controllers
     {
         private ChatService chatService;
 
-        public ChatController(IChatClient chatClient)
+        private IHubContext<ChatHub> chatHub;
+        private const int SteamDelayMS = 60;
+
+        public ChatController(IChatClient chatClient, IHubContext<ChatHub> theChatHub)
         {
             chatService = new ChatService(chatClient);
+            chatHub = theChatHub;
         }
 
         [HttpPost]
-        public async Task<IActionResult> Send(String message, String filters)
+        public async Task<IActionResult> Send(String message, String filters, String connectionId)
         {
             if (!SessionUser.IsLoggedIn(HttpContext.Session))
             {
-                return Json(new { reply = "Please log in to use recommendor chat." });
+                return Json(new { reply = "Please log in to use the recommendation chat." });
             }
             if (String.IsNullOrWhiteSpace(message))
             {
@@ -36,22 +42,39 @@ namespace WhatTheForkMVC.Controllers
             }
 
             UserAccounts user = SessionUser.GetUser(HttpContext.Session);
-            List<ChatTurn> turns = ChatHistory.Load(HttpContext.Session);
-            turns.Add(new ChatTurn { Role = "user", Text = message });
+            List<ChatMessage> messages = ChatHistory.Load(HttpContext.Session);
+            messages.Add(new ChatMessage(ChatRole.User, message));
 
-            String reply;
+            ChatResponse response;
             try
             {
-                reply = await chatService.GetReplyAsync(turns, user.UserID, user.FirstName, filters);
+                if (String.IsNullOrEmpty(connectionId))
+                {
+                    response = await chatService.GetReplyAsync(messages, user.UserID, user.FirstName, filters);
+                }
+                else
+                {
+                    List<ChatResponseUpdate> updates = new List<ChatResponseUpdate>();
+                    await foreach (ChatResponseUpdate update in chatService.StreamReplyAsync(messages, user.UserID, user.FirstName, filters))
+                    {
+                        updates.Add(update);
+                        if (!String.IsNullOrEmpty(update.Text))
+                        {
+                            await chatHub.Clients.Client(connectionId).SendAsync("ReceivePiece", update.Text);
+                            await Task.Delay(SteamDelayMS);
+                        }
+                    }
+                    response = updates.ToChatResponse();
+                }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return Json(new { reply = "Sorry, chat services aren't available right now. Please try again later" });
+                return Json(new { reply = "Sorry, recommendations aren't available right now. Please try again in a minute." });
             }
 
-            turns.Add(new ChatTurn { Role = "assistant", Text = reply });
-            ChatHistory.Save(HttpContext.Session, turns);
-            return Json(new { reply = reply });
+            messages.AddRange(response.Messages);
+            ChatHistory.Save(HttpContext.Session, messages);
+            return Json(new { reply = response.Text });
         }
 
         [HttpPost]
@@ -61,6 +84,4 @@ namespace WhatTheForkMVC.Controllers
             return Json(new { cleared = true });
         }
     }
-
 }
-

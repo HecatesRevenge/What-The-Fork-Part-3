@@ -18,7 +18,6 @@ namespace WhatTheForkMVC.Classes.Chatbot
                 text.AppendLine("Write plain text only. Never use Markdown: no ** for bold, no # headings, no - or * bullet lists."); text.AppendLine("If they ask about something unrelated to restaurants, steer back to recommendations.");
                 text.AppendLine("The Search page currently shows: " + currentFilters + ".");
                 text.AppendLine("Unless they ask for something else, start from those cuisines and that price limit.");
-                text.AppendLine("Earlier replies in this chat were based on real tool results that are not shown to you again. Trust them, never apologize for them, and call the tools again whenever you need the details.");
                 text.AppendLine("Do not mention tools, searches you ran, or how you got the information.");
                 return text.ToString();
             }
