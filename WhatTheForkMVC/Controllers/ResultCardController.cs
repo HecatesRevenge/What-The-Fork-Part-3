@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
 using System.ComponentModel;
 using System.Data;
 using System.Data.Common;
 using System.Security.Cryptography.X509Certificates;
+using System.Web.Helpers;
+using System.Web.WebPages.Html;
 using System.Xml.Linq;
 using WhatTheForkMVC.Classes;
 using WhatTheForkMVC.Classes.Login;
@@ -23,7 +25,7 @@ namespace WhatTheForkMVC.Controllers
         DBConnect objDB = new DBConnect();
         Restaurant newrest = new Restaurant();
 
-        public IActionResult Submit(int restaurant, IFormFile logo)
+        public IActionResult Submit(int restaurant, WebImage logo)
         {
 
             DataSet dsRate= restFunctions.GetRatingCounts(restaurant);
@@ -93,25 +95,21 @@ namespace WhatTheForkMVC.Controllers
             ViewData["Atmo"] = ratmo;
             ViewData["Food"] = rfood;
 
-            List<int> items = new List<int>();
+            List<DataRow> items = new List<DataRow>();
 
             DataSet dsphotos = restFunctions.GetPhotos(restaurant);
             foreach (DataRow row in dsphotos.Tables)
             {
-                items.Add(Convert.ToInt32(row["PhotoID"].ToString()));
+                items.Add(row);
+                
             }
             ViewBag.Items = items;
-
-
-
-            return View();
-        }
-
-        public IActionResult ChooseImage(int chosenimage) {
-
+            
 
             return View();
         }
+
+     
 
     }
 }
