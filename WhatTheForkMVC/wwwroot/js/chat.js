@@ -1,8 +1,9 @@
-﻿const chatWindow = document.getElementById("chatWindow");
+﻿const siteBase = document.getElementById("siteBase").value;
+const chatWindow = document.getElementById("chatWindow");
 const chatMessages = document.getElementById("chatMessages");
 const chatInput = document.getElementById("chatInput");
 const chatSend = document.getElementById("chatSend");
-const connection = new signalR.HubConnectionBuilder().withUrl("/chatHub").build();
+const connection = new signalR.HubConnectionBuilder().withUrl(siteBase + "chatHub").build();
 let replyBubble = null;
 let replyText = "";
 
@@ -25,7 +26,7 @@ function escapeHtml(text) {
 
 function linkRestaurants(text) {
     text = text.replace(/\*\*/g, "");
-    return escapeHtml(text).replace(/\(#(\d+)\)/g, '(<a href="/Restaurant/Profile/$1">view</a>)');
+    return escapeHtml(text).replace(/\(#(\d+)\)/g, '(<a href="' + siteBase + 'Restaurant/Profile/$1">view</a>)');
 }
 
 function addBubble(text, role) {
@@ -53,7 +54,7 @@ async function sendMessage() {
     form.append("connectionId", connection.connectionId || "");
 
     try {
-        const response = await fetch("/Chat/Send", { method: "POST", body: form });
+        const response = await fetch(siteBase + "Chat/Send", { method: "POST", body: form });
         const data = await response.json();
         replyBubble.innerHTML = linkRestaurants(data.reply);
     } catch {
@@ -75,7 +76,7 @@ document.getElementById("chatToggle").addEventListener("click", function () {
 });
 
 document.getElementById("chatClear").addEventListener("click", async function () {
-    await fetch("/Chat/Clear", { method: "POST" });
+    await fetch(siteBase + "Chat/Clear", { method: "POST" });
     chatMessages.innerHTML = "";
     addBubble("Starting fresh. What are you in the mood for?", "assistant");
 });

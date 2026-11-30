@@ -10,7 +10,7 @@ namespace WhatTheForkMVC.Classes.Reviews
 
         public ReviewApiClient(HttpRequest request)
         {
-            ApiUrl = request.Scheme + "://" + request.Host.Value + "/api/reviews/";
+            ApiUrl = request.Scheme + "://" + request.Host.Value + request.PathBase + "/api/reviews/";
             jsonOptions.PropertyNameCaseInsensitive = true;
         }
 
