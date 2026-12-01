@@ -1,10 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Data;
 using WhatTheForkMVC.Classes;
 using WhatTheForkMVC.Classes.Login;
 using WhatTheForkMVC.Classes.Reservation;
 using WhatTheForkMVC.Database;
-
+using WhatTheForkMVC.Hubs;
 namespace WhatTheForkMVC.Controllers
 {
     public class ReservationController : Controller
@@ -13,9 +14,10 @@ namespace WhatTheForkMVC.Controllers
         AccountDB objAccountDB = new AccountDB();
         ReservationValidator objValidator = new ReservationValidator();
         ReservationEmail objReservationEmail = new ReservationEmail();
-
         int restaurantID = 0;
         String restaurantName = "";
+
+        private IHubContext<RestaurantHub> restaurantHub;
         public IActionResult MakeReservation(int id)
         {
             if (!LoadRestaurant(id))
@@ -122,6 +124,8 @@ namespace WhatTheForkMVC.Controllers
                 return View("MakeReservation", objReservation);
             }
 
+            SendLiveUpdate(objReservation.RestaurantID, objReservation, "New");
+
             String emailResult = EmailRepresentative(objReservation);
             String restaurantName = ViewData["RestaurantName"].ToString();
 
@@ -188,6 +192,8 @@ namespace WhatTheForkMVC.Controllers
                 ViewData["Error"] = "That reservation couldn't be confirmed right now. Please try again later.";
                 return ShowReservations(filter);
             }
+
+            SendLiveUpdate(restaurantID, objReservation, "Confirmed");
 
             ShowSuccess("The reservation for " + objReservation.ContactName + " was confirmed.",
                 objReservationEmail.SendConfirmed(restaurantName, objReservation), objReservation);
@@ -289,6 +295,8 @@ namespace WhatTheForkMVC.Controllers
                 return ShowReservations(filter);
             }
 
+            SendLiveUpdate(restaurantID, objReservation, "Changed");
+
             ShowSuccess("The reservation for " + objReservation.ContactName + " was changed.",
                 objReservationEmail.SendChanged(restaurantName, objReservation), objReservation);
             return ShowReservations(filter);
@@ -302,7 +310,7 @@ namespace WhatTheForkMVC.Controllers
             }
 
             Reservation objReservation = LoadReservation(id);
-            if (objReservation != null) 
+            if (objReservation != null)
             {
                 ViewData["DeleteReservationID"] = id;
                 ViewData["ConfirmDelete"] = "Cancel the reservation for " + objReservation.ContactName + " on " +
@@ -331,6 +339,7 @@ namespace WhatTheForkMVC.Controllers
                 }
                 else
                 {
+                    SendLiveUpdate(restaurantID, objReservation, "Deleted");
                     ShowSuccess("The reservation for " + objReservation.ContactName + " was deleted.",
                         objReservationEmail.SendCancelled(restaurantName, objReservation), objReservation);
                 }
@@ -553,6 +562,35 @@ namespace WhatTheForkMVC.Controllers
             }
 
             return View("ManageReservation", objTable);
+        }
+
+        public ReservationController(IHubContext<RestaurantHub> restaurantHub)
+        {
+            this.restaurantHub = restaurantHub;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> JoinLiveUpdates(String connectionId)
+        {
+            if (!LoadRepRestaurant())
+            {
+                return Json(new { joined = false });
+            }
+
+            await restaurantHub.Groups.AddToGroupAsync(connectionId, RestaurantHub.GroupName(restaurantID));
+            return Json(new { joined = true });
+        }
+
+        private void SendLiveUpdate(int theRestaurantID, Reservation reservation, String status)
+        {
+            try
+            {
+                restaurantHub.Clients.Group(
+                    RestaurantHub.GroupName(theRestaurantID)).SendAsync("ReservationUpdate", reservation, status).Wait();
+            }
+            catch (Exception ex)
+            {
+            }
         }
 
 

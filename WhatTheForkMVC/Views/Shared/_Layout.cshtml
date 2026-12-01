@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body>
+    <input id="siteBase" type="hidden" value="@Url.Content("~/")" />
     <nav class="navbar navbar-expand-md site-navbar" aria-label="Main navigation">
         <div class="container">
             <a class="navbar-brand brand" asp-controller="Restaurant" asp-action="Search">

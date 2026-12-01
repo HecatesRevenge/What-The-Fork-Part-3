@@ -30,6 +30,12 @@
     }
     else
     {
+        <div id="liveNotice" class="live-notice live-hidden">
+            <span id="liveNoticeText"></span>
+            <a href="~/Reservation/ManageReservation?filter=@ViewData["Filter"]"
+               class="btn btn-wtf btn-sm">Refresh list</a>
+        </div>
+
         @if (ViewData["Message"] != null)
         {
             <span class="success-message d-block">@ViewData["Message"]</span>
@@ -142,7 +148,7 @@
             <div class="table-responsive">
                 <table class="table align-middle results-grid reservation-grid">
                     <thead>
-                        <tr class="grid-header">
+                        <tr class="grid-row">
                             <th>Name</th>
                             <th>Phone</th>
                             <th>Email</th>
