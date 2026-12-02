@@ -23,8 +23,6 @@
     ViewData["Atmo"] = "";
     Layout = "~/Views/ResultCardView.cshtml";
     ViewData["Food"] = "";
-
-
     ViewData["Caption"] = "";
     var imagePath = "";
 }
@@ -34,7 +32,12 @@
 	<script type="importmap">
 		{"imports": {"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.5/dist/leaflet.js"}}
 	</script>
-   
+   <script type="importmap">
+	{"imports": {"leaflet": "https://cdn.jsdelivr.net/npm/leaflet@2.0.0-beta.5/dist/leaflet.js"}}
+</script>
+<script src="/e2e/fixtures/leaflet.js"></script>
+<link rel="stylesheet" href="/dist/geosearch.css" />
+
 </head>
 <div class="container search-main">
     <div class="row justify-content-center">
@@ -70,18 +73,23 @@
                         <img src="@ViewBag.ImageData">
 
                         <body>
-                            <div id="map" style="height: 400px"></div>
-                            <script type="module">
-                              import { LeafletMap, TileLayer } from 'leaflet';
-                                                            // the map code goes here
+                       <div id="map"></div>
 
-                            const map = new LeafletMap('map').setView([51.505, -0.09], 13);
-                            new TileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                           maxZoom: 19,
-                           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                          }).addTo(map);
-
-                            </script>
+					 <script type="module">
+					   import * as Leaflet from 'leaflet';
+					   import * as GeoSearch from '/dist/geosearch.module.js';
+					
+					   window.events = [];
+					   window.GeoSearch = GeoSearch;
+					   window.map = new Leaflet.Map('map').setView([52, 5], 8);
+					   window.map.on('geosearch/showlocation', (e) =>
+					     window.events.push({
+					       type: 'geosearch/showlocation',
+					       label: e.location.label,
+					     }),
+					   );
+					   window.ready = true;
+					 </script>
                         </body>
                  
      <label for="label1" class="filter-label">Cuisine</label>
