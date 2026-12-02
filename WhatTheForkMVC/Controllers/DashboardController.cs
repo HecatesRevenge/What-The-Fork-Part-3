@@ -91,6 +91,15 @@ namespace WhatTheForkMVC.Controllers
             "~/Restaurant/Search", "Search Restaurants to Write a Review"));
 
             AddLastSearchCard(user, lstCards);
+
+            try
+            {
+                ViewData["MyReservations"] = objReservDB.GetReservationsByUser(user.UserID).Tables[0];
+            }
+            catch (Exception ex)
+            {
+                ViewData["ReservationsError"] = "Your reservations couldn't be loaded right now.";
+            }
         }
 
         private void AddLastSearchCard(UserAccounts user, List<DashboardCard> lstCards)
@@ -172,21 +181,21 @@ namespace WhatTheForkMVC.Controllers
             {
                 lstCards.Add(new DashboardCard("Get started", "Add Your Restaurant", "No Restaurant",
                     "Add your restaurant's details, hours, social media links and photos.",
-                    "~/Restaurant/ManageReservation", "Add my restaurant"));
+                    "~/Restaurant/ManageRestaurant", "Add my restaurant"));
 
                 lstCards.Add(new DashboardCard("Bookings", "Reservations", "No Restaurant",
                     "Once a restaurant is listed, diners can book a table and you can confirm reservations here.",
-                    "~/Restaurant/ManageReservation", "Add my restaurant"));
+                    "~/Restaurant/ManageRestaurant", "Add my restaurant"));
 
                 lstCards.Add(new DashboardCard("Feedback", "Reviews to Respond To", "No Restaurant",
                     "Once your restaurant is listed, you can reply to  reviews.",
-                    "~/Restaurant/ManageReservation", "Add my restaurant"));
+                    "~/Restaurant/ManageRestaurant", "Add my restaurant"));
                 return;
             }
 
             lstCards.Add(new DashboardCard("Your listing", "My Restaurant", restaurantName,
                "Update your restaurant's details, hours, social links and photos.",
-               "~/Restaurant/ManageReservation", "Edit my restaurant"));
+               "~/Restaurant/ManageRestaurant", "Edit my restaurant"));
 
             lstCards.Add(new DashboardCard("Bookings", "Reservations", pendingCount + " Confirmation Waiting",
                 upcomingCount + " total upcoming. Customer gets email when you confirm, change, or cancel a reservation.",

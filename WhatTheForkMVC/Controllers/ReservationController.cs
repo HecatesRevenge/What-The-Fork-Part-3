@@ -457,7 +457,7 @@ namespace WhatTheForkMVC.Controllers
                 {
                     ShowMessage("Add your restaurant first",
                         "Once your restaurant is listed, diners can book a table and their reservations show up here.",
-                        "~/Restaurant/Manage", "Add my restaurant");
+                        "~/Restaurant/ManageRestaurant", "Add my restaurant");
                     return false;
                 }
 
@@ -555,8 +555,242 @@ namespace WhatTheForkMVC.Controllers
             return View("ManageReservation", objTable);
         }
 
+<<<<<<< Updated upstream
+=======
+        public ReservationController(IHubContext<RestaurantHub> restaurantHub)
+        {
+            this.restaurantHub = restaurantHub;
+        }
 
+        [HttpPost]
+        public async Task<IActionResult> JoinLiveUpdates(String connectionId)
+        {
+            if (!LoadRepRestaurant())
+            {
+                return Json(new { joined = false });
+            }
 
+            await restaurantHub.Groups.AddToGroupAsync(connectionId, RestaurantHub.GroupName(restaurantID));
+            return Json(new { joined = true });
+        }
+
+        private void SendLiveUpdate(int theRestaurantID, Reservation reservation, String status)
+        {
+            try
+            {
+                restaurantHub.Clients.Group(RestaurantHub.GroupName(theRestaurantID))
+                    .SendAsync("ReservationUpdate", reservation, status).Wait();
+                restaurantHub.Clients.Group(RestaurantHub.ReservationGroupName(reservation.ReservationID))
+                    .SendAsync("ReservationUpdate", reservation, status).Wait();
+
+                int reviewerID = reservation.UserID;
+                if (reviewerID == 0 && status != "Deleted")
+                {
+                    DataSet dsChat = objReservationDB.GetReservationForChat(reservation.ReservationID);
+                    if (dsChat.Tables[0].Rows.Count > 0 && dsChat.Tables[0].Rows[0]["UserID"] != DBNull.Value)
+                    {
+                        reviewerID = Convert.ToInt32(dsChat.Tables[0].Rows[0]["UserID"]);
+                    }
+                }
+
+                if (reviewerID > 0)
+                {
+                    restaurantHub.Clients.Group(RestaurantHub.UserGroupName(reviewerID))
+                        .SendAsync("ReservationUpdate", reservation, status).Wait();
+                }
+            }
+            catch (Exception ex)
+            {
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> JoinMyReservations(String connectionId)
+        {
+            UserAccounts objUser = SessionUser.GetUser(HttpContext.Session);
+            if (objUser == null)
+            {
+                return Json(new { joined = false });
+            }
+>>>>>>> Stashed changes
+
+            await restaurantHub.Groups.AddToGroupAsync(connectionId, RestaurantHub.UserGroupName(objUser.UserID));
+            return Json(new { joined = true });
+        }
+
+        public IActionResult ReservationChat(int id)
+        {
+            DataRow chatRow = LoadChatReservation(id);
+            if (chatRow == null)
+            {
+                return View("ReservationChat", new DataTable());
+            }
+
+            UserAccounts objUser = SessionUser.GetUser(HttpContext.Session);
+            DataTable objMessages = new DataTable();
+
+            try
+            {
+                objMessages = objReservationDB.GetReservationMessages(id).Tables[0];
+            }
+            catch (Exception ex)
+            {
+                ViewData["Error"] = "Earlier messages couldn't be loaded right now.";
+            }
+
+            ViewData["ReservationID"] = id;
+            ViewData["UserID"] = objUser.UserID;
+            ViewData["IsRep"] = objUser.IsRepresentative;
+            ViewData["RestaurantName"] = chatRow["RestaurantName"].ToString();
+            ViewData["ContactName"] = chatRow["ContactName"].ToString();
+            ViewData["ReservationDate"] = Convert.ToDateTime(chatRow["ReservationDate"]).ToString("ddd, MMM d, yyyy h:mm tt");
+            ViewData["PartySize"] = chatRow["PartySize"].ToString();
+            ViewData["Status"] = chatRow["Status"].ToString();
+
+            if (objUser.IsRepresentative)
+            {
+                ViewData["ChatWith"] = chatRow["ContactName"].ToString();
+            }
+            else
+            {
+                ViewData["ChatWith"] = chatRow["RestaurantName"].ToString();
+            }
+
+            return View("ReservationChat", objMessages);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> JoinReservationChat(int reservationID, String connectionId)
+        {
+            if (LoadChatReservation(reservationID) == null)
+            {
+                return Json(new { joined = false });
+            }
+
+            await restaurantHub.Groups.AddToGroupAsync(connectionId, RestaurantHub.ReservationGroupName(reservationID));
+            return Json(new { joined = true });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SendReservationMessage(int reservationID, String message, String connectionId)
+        {
+            DataRow chatRow = LoadChatReservation(reservationID);
+            if (chatRow == null)
+            {
+                return Json(new { sent = false, error = "You can't send messages about this reservation." });
+            }
+
+            if (message == null)
+            {
+                message = "";
+            }
+            message = message.Trim();
+
+            if (message == "")
+            {
+                return Json(new { sent = false, error = "Please type a message." });
+            }
+            if (message.Length > 1000)
+            {
+                return Json(new { sent = false, error = "Please keep your message to 1,000 characters or fewer." });
+            }
+
+            UserAccounts objUser = SessionUser.GetUser(HttpContext.Session);
+            String senderName = objUser.FirstName;
+            if (objUser.IsRepresentative)
+            {
+                senderName = chatRow["RestaurantName"].ToString();
+            }
+
+            try
+            {
+                objReservationDB.AddReservationMessage(reservationID, objUser.UserID, senderName, message);
+            }
+            catch (Exception ex)
+            {
+                return Json(new { sent = false, error = "Your message couldn't be sent right now. Please try again later." });
+            }
+
+            String sentDate = DateTime.Now.ToString("MMM d, h:mm tt");
+            if (connectionId == null)
+            {
+                connectionId = "";
+            }
+            await restaurantHub.Clients.GroupExcept(RestaurantHub.ReservationGroupName(reservationID), connectionId)
+                .SendAsync("ReservationMessage", reservationID, objUser.UserID, senderName, message, sentDate);
+
+            String when = Convert.ToDateTime(chatRow["ReservationDate"]).ToString("ddd, MMM d h:mm tt");
+            if (objUser.IsRepresentative)
+            {
+                if (chatRow["UserID"] != DBNull.Value)
+                {
+                    await restaurantHub.Clients.Group(RestaurantHub.UserGroupName(Convert.ToInt32(chatRow["UserID"])))
+                        .SendAsync("MessageNotice", reservationID, senderName, when);
+                }
+            }
+            else
+            {
+                await restaurantHub.Clients.Group(RestaurantHub.GroupName(Convert.ToInt32(chatRow["RestaurantID"])))
+                    .SendAsync("MessageNotice", reservationID, senderName, when);
+            }
+
+            return Json(new { sent = true, senderName = senderName, sentDate = sentDate });
+        }
+
+        private DataRow LoadChatReservation(int reservationID)
+        {
+            UserAccounts objUser = SessionUser.GetUser(HttpContext.Session);
+
+            if (objUser == null)
+            {
+                ShowMessage("Log in to see your messages",
+                    "You need to be logged in to send messages about a reservation.",
+                    "~/Account/Login", "Log in");
+                return null;
+            }
+
+            DataRow chatRow = null;
+            try
+            {
+                DataSet dsChat = objReservationDB.GetReservationForChat(reservationID);
+                if (dsChat.Tables[0].Rows.Count > 0)
+                {
+                    chatRow = dsChat.Tables[0].Rows[0];
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowMessage("Something went wrong",
+                    "We couldn't load this reservation right now. Please try again later.",
+                    "~/Dashboard/Index", "Back to my dashboard");
+                return null;
+            }
+
+            bool allowed = false;
+            if (chatRow != null)
+            {
+                if (objUser.IsRepresentative && chatRow["RepresentativeUserID"] != DBNull.Value
+                    && Convert.ToInt32(chatRow["RepresentativeUserID"]) == objUser.UserID)
+                {
+                    allowed = true;
+                }
+                else if (!objUser.IsRepresentative && chatRow["UserID"] != DBNull.Value
+                    && Convert.ToInt32(chatRow["UserID"]) == objUser.UserID)
+                {
+                    allowed = true;
+                }
+            }
+
+            if (!allowed)
+            {
+                ShowMessage("Reservation not found",
+                    "We couldn't find that reservation, or it isn't one of yours.",
+                    "~/Dashboard/Index", "Back to my dashboard");
+                return null;
+            }
+
+            return chatRow;
+        }
 
     }
 }

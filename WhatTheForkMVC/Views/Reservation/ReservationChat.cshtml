@@ -1,0 +1,89 @@
+@using System.Data
+@model DataTable
+@{
+    ViewData["Title"] = "Reservation Messages";
+}
+<div class="search-hero">
+    <div class="container">
+        <p class="eyebrow">Reservation messages</p>
+        <h1>@ViewData["ChatWith"]</h1>
+        <p class="lead">Use this page to sort out the details of a reservation, like a time change or a special request.</p>
+    </div>
+</div>
+
+<div class="container search-main">
+    <div class="row justify-content-center">
+        <div class="col-lg-9 col-xl-8">
+
+            @if (ViewData["MessageTitle"] != null)
+            {
+                <div class="account-card text-center">
+                    <h2 class="filter-title">@ViewData["MessageTitle"]</h2>
+                    <p class="filter-hint">@ViewData["MessageText"]</p>
+                    <a class="btn btn-wtf" href="@Url.Content(ViewData["MessageLink"].ToString())">@ViewData["MessageLinkText"]</a>
+                </div>
+            }
+            else
+            {
+                int myUserID = (int)ViewData["UserID"];
+                bool isRep = (bool)ViewData["IsRep"];
+
+                <div class="account-card">
+                    <h2 class="filter-title">@ViewData["RestaurantName"]</h2>
+                    <p class="filter-hint mb-1">@ViewData["ContactName"], party of @ViewData["PartySize"]</p>
+                    <p class="filter-hint mb-1">@ViewData["ReservationDate"]</p>
+                    <p class="filter-hint mb-0">Status: <span id="chatStatus">@ViewData["Status"]</span></p>
+
+                    @if (isRep)
+                    {
+                        <a asp-controller="Reservation" asp-action="EditReservation" asp-route-id="@ViewData["ReservationID"]" asp-route-filter="All" class="btn btn-wtf btn-sm mt-3">Change the time or details</a>
+                        <a asp-controller="Reservation" asp-action="ManageReservation" class="btn btn-outline-light btn-sm mt-3">Back to reservations</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-light btn-sm mt-3">Back to my dashboard</a>
+                    }
+                </div>
+
+                @if (ViewData["Error"] != null)
+                {
+                    <span class="validation-summary d-block">@ViewData["Error"]</span>
+                }
+
+                <div class="account-card reservation-chat">
+                    <div id="reservationMessages" class="chat-messages reservation-messages">
+                        @if (Model.Rows.Count == 0)
+                        {
+                            <p id="noMessages" class="filter-hint">No messages yet. Say hello!</p>
+                        }
+                        @foreach (DataRow row in Model.Rows)
+                        {
+                            String bubbleClass = "chat-bubble assistant";
+                            if (Convert.ToInt32(row["SenderUserID"]) == myUserID)
+                            {
+                                bubbleClass = "chat-bubble user";
+                            }
+
+                            <div class="@bubbleClass">
+                                <span class="message-sender">@row["SenderName"], @Convert.ToDateTime(row["SentDate"]).ToString("MMM d, h:mm tt")</span>
+                                <span class="message-text">@row["MessageText"]</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div id="reservationChatError" class="validation-summary live-hidden"></div>
+
+                    <div class="chat-input-row">
+                        <input id="reservationChatInput" class="form-control" type="text" maxlength="1000" placeholder="Type a message..." />
+                        <button id="reservationChatSend" class="btn btn-wtf btn-sm" type="button">Send</button>
+                    </div>
+                    <input id="reservationChatID" type="hidden" value="@ViewData["ReservationID"]" />
+                    <input id="reservationChatUserID" type="hidden" value="@myUserID" />
+                </div>
+
+                <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
+                <script src="~/js/reservationChat.js" asp-append-version="true"></script>
+            }
+        </div>
+    </div>
+</div>

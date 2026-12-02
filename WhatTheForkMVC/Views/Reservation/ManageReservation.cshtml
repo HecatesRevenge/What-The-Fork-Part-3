@@ -153,6 +153,7 @@
                             <th></th>
                             <th></th>
                             <th></th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -161,7 +162,7 @@
                             String status = row["Status"].ToString();
                             String requests = row["SpecialRequests"].ToString();
  
-                            <tr class="grid-row">
+                            <tr class="grid-row" data-reservation-id="@row["ReservationID"]">
                                 <td class="restaurant-name">@row["ContactName"]</td>
                                 <td class="muted-cell">@row["Phone"]</td>
                                 <td class="muted-cell">@row["Email"]</td>
@@ -181,12 +182,20 @@
                                 </td>
                                 <td><a asp-controller="Reservation" asp-action="EditReservation" asp-route-id="@row["ReservationID"]" asp-route-filter="@ViewData["Filter"]" class="btn-view">Edit</a></td>
                                 <td><a asp-controller="Reservation" asp-action="ConfirmDeleteReservation" asp-route-id="@row["ReservationID"]" asp-route-filter="@ViewData["Filter"]" class="btn-delete">Delete</a></td>
+                                <td>
+                                    @if (row["UserID"] != DBNull.Value)
+                                    {
+                                        <a asp-controller="Reservation" asp-action="ReservationChat" asp-route-id="@row["ReservationID"]" class="btn-view">Message</a>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
         }
+        <script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
+        <script src="~/js/liveReservation.js" asp-append-version="true"></script>
     }
 </div>
  

@@ -72,6 +72,11 @@ namespace WhatTheForkMVC.Database
             objReservation.SpecialRequests = row["SpecialRequests"].ToString();
             objReservation.Status = row["Status"].ToString();
 
+            if (row["UserID"] != DBNull.Value)
+            {
+                objReservation.UserID = Convert.ToInt32(row["UserID"]);
+            }
+
             return objReservation;
         }
 
@@ -138,6 +143,45 @@ namespace WhatTheForkMVC.Database
             objCommand.CommandType = CommandType.StoredProcedure;
             objCommand.CommandText = "TP_GetRestaurantByRep";
             objCommand.Parameters.AddWithValue("@RepUserID", repUserID);
+            return odjDB.GetDataSetUsingCmdObj(objCommand);
+        }
+
+        public DataSet GetReservationsByUser(int userID)
+        {
+            SqlCommand objCommand = new SqlCommand();
+            objCommand.CommandType = CommandType.StoredProcedure;
+            objCommand.CommandText = "TP_GetReservationsByUser";
+            objCommand.Parameters.AddWithValue("@UserID", userID);
+            return odjDB.GetDataSetUsingCmdObj(objCommand);
+        }
+
+        public DataSet GetReservationForChat(int reservationID)
+        {
+            SqlCommand objCommand = new SqlCommand();
+            objCommand.CommandType = CommandType.StoredProcedure;
+            objCommand.CommandText = "TP_GetReservationForChat";
+            objCommand.Parameters.AddWithValue("@ReservationID", reservationID);
+            return odjDB.GetDataSetUsingCmdObj(objCommand);
+        }
+
+        public int AddReservationMessage(int reservationID, int senderUserID, String senderName, String messageText)
+        {
+            SqlCommand objCommand = new SqlCommand();
+            objCommand.CommandType = CommandType.StoredProcedure;
+            objCommand.CommandText = "TP_AddReservationMessage";
+            objCommand.Parameters.AddWithValue("@ReservationID", reservationID);
+            objCommand.Parameters.AddWithValue("@SenderUserID", senderUserID);
+            objCommand.Parameters.AddWithValue("@SenderName", senderName);
+            objCommand.Parameters.AddWithValue("@MessageText", messageText);
+            return odjDB.DoUpdateUsingCmdObj(objCommand);
+        }
+
+        public DataSet GetReservationMessages(int reservationID)
+        {
+            SqlCommand objCommand = new SqlCommand();
+            objCommand.CommandType = CommandType.StoredProcedure;
+            objCommand.CommandText = "TP_GetReservationMessages";
+            objCommand.Parameters.AddWithValue("@ReservationID", reservationID);
             return odjDB.GetDataSetUsingCmdObj(objCommand);
         }
 

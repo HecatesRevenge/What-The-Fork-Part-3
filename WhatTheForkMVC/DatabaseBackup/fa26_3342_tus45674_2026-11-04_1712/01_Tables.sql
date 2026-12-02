@@ -212,3 +212,26 @@ GO
 
 ALTER TABLE [dbo].[TP_SavedSearch] ADD CONSTRAINT [TP_FK_SavedSearch_UserAccount] FOREIGN KEY ([UserID]) REFERENCES [dbo].[TP_UserAccount] ([UserID]);
 GO
+<<<<<<< Updated upstream
+=======
+
+CREATE TABLE TP_SearchLog (
+    SearchLogID int IDENTITY(1,1) PRIMARY KEY,
+    UserID int NOT NULL REFERENCES TP_UserAccount(UserID),
+    CuisineList varchar(500) NOT NULL,
+    City varchar(60) NOT NULL,
+    State char(2) NOT NULL,
+    SearchDate datetime NOT NULL DEFAULT GETDATE()
+);
+GO
+
+CREATE TABLE [dbo].[TP_RestaurantLocation] (
+    [RestaurantID] INT NOT NULL,
+    [Latitude] DECIMAL(9,6) NOT NULL,
+    [Longitude] DECIMAL(9,6) NOT NULL,
+    [FormattedAddress] VARCHAR(300) NULL,
+    [DateFound] DATETIME NOT NULL CONSTRAINT [TP_DF_RestaurantLocation_DateFound] DEFAULT (getdate()),
+    CONSTRAINT [TP_PK_RestaurantLocation] PRIMARY KEY CLUSTERED ([RestaurantID])
+);
+GO
+>>>>>>> Stashed changes

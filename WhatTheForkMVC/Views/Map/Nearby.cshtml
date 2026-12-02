@@ -1,0 +1,137 @@
+@using System.Data
+@model DataTable
+@{
+    ViewData["Title"] = "Restaurants Near Me";
+    int maxMiles = (int)ViewData["MaxMiles"];
+    String mode = ViewData["Mode"].ToString();
+    int[] mileChoices = { 5, 10, 25, 50 };
+}
+<div class="search-hero">
+    <div class="container">
+        <p class="eyebrow">Map discovery</p>
+        <h1>Restaurants near me</h1>
+        <p class="lead">Enter where you are starting from to see the closest restaurants on a map with real travel times.</p>
+    </div>
+</div>
+
+<div class="container search-main">
+    <div class="row g-4">
+        <div class="col-lg-4 col-xl-3">
+            <form asp-controller="Map" asp-action="Nearby" method="post" class="filter-card">
+                <h2 class="filter-title">Search Near</h2>
+
+                @if (ViewData["Validation"] != null)
+                {
+                    <span class="validation-summary d-block">@ViewData["Validation"]</span>
+                }
+
+                <div class="filter-section">
+                    <label for="address" class="filter-label">Starting address</label>
+                    <input type="text" id="address" name="address" class="form-control mt-2" value="@ViewData["Address"]" placeholder="1801 N Broad St, Philadelphia, PA" />
+                    <p class="filter-hint mt-2 mb-0">A street address, a city and state, or a ZIP code.</p>
+                </div>
+
+                <div class="filter-section">
+                    <label for="maxMiles" class="filter-label">Distance</label>
+                    <select id="maxMiles" name="maxMiles" class="form-select mt-2">
+                        @foreach (int miles in mileChoices)
+                        {
+                            <option value="@miles" selected="@(miles == maxMiles)">Within @miles miles</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="filter-section">
+                    <label for="mode" class="filter-label">Getting there by</label>
+                    <select id="mode" name="mode" class="form-select mt-2">
+                        <option value="drive" selected="@(mode == "drive")">Car</option>
+                        <option value="walk" selected="@(mode == "walk")">Walking</option>
+                        <option value="bicycle" selected="@(mode == "bicycle")">Bike</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-wtf w-100">Find restaurants</button>
+            </form>
+        </div>
+
+        <div class="col-lg-8 col-xl-9">
+            @if (ViewData["Error"] != null)
+            {
+                <span class="alert alert-danger d-block">@ViewData["Error"]</span>
+            }
+
+            <div class="results-toolbar">
+                @if (ViewData["ResultCount"] == null)
+                {
+                    <h2 class="results-count">Where are you?</h2>
+                    <p class="results-criteria">Type your starting address, choose how far you'll go, then click Find restaurants.</p>
+                }
+                else
+                {
+                    <h2 class="results-count">@ViewData["ResultCount"]</h2>
+                    <p class="results-criteria">From @ViewData["StartAddress"]</p>
+                }
+            </div>
+
+            @if (Model != null && Model.Rows.Count == 0)
+            {
+                <p class="results-criteria">No restaurants are that close. Try a larger distance.</p>
+            }
+
+            @if (Model != null && Model.Rows.Count > 0)
+            {
+                if (ViewData["MapImage"] != null && ViewData["MapImage"].ToString() != "")
+                {
+                    <div class="profile-card">
+                        <img src="@ViewData["MapImage"]" alt="Map of nearby restaurants" class="img-fluid rounded w-100" />
+                        <p class="filter-hint mt-2 mb-0">The blue pin is your starting point. Numbers match the list below.</p>
+                    </div>
+                }
+
+                <div class="table-responsive">
+                    <table class="table align-middle results-grid">
+                        <thead>
+                            <tr>
+                                <th class="text-center">#</th>
+                                <th>Restaurant</th>
+                                <th>Cuisine</th>
+                                <th>Address</th>
+                                <th class="text-center">Cost</th>
+                                <th class="text-center">Overall</th>
+                                <th class="text-center">Straight Line</th>
+                                <th class="text-center">Route</th>
+                                <th class="text-center">Travel Time</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (DataRow row in Model.Rows)
+                            {
+                                String overall = "New";
+                                if (row["OverallRating"] != DBNull.Value)
+                                {
+                                    overall = String.Format("{0:0.0}", row["OverallRating"]);
+                                }
+                                <tr>
+                                    <td class="score text-center">@row["Number"]</td>
+                                    <td class="restaurant-name">@row["RestaurantName"]</td>
+                                    <td>@row["CuisineName"]</td>
+                                    <td class="muted-cell">@row["StreetAddress"], @row["City"], @row["State"]</td>
+                                    <td class="price-text text-center">@row["PriceLevel"]</td>
+                                    <td class="score text-center">@overall</td>
+                                    <td class="score text-center">@row["StraightMiles"] mi</td>
+                                    <td class="score text-center">@row["TravelMiles"]</td>
+                                    <td class="score text-center">@row["TravelTime"]</td>
+                                    <td class="text-end">
+                                        <a asp-controller="Restaurant" asp-action="Profile" asp-route-id="@row["RestaurantID"]" class="btn-view">View</a>
+                                        <a asp-controller="Map" asp-action="Directions" asp-route-id="@row["RestaurantID"]" class="btn-view">Directions</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

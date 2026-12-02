@@ -13,6 +13,7 @@ using WhatTheForkMVC.Classes.Security;
 using WhatTheForkMVC.Database;
 using WhatTheForkMVC.Models;
 
+
 namespace WhatTheForkMVC.Controllers
 {
     public class ResultCardController : Controller

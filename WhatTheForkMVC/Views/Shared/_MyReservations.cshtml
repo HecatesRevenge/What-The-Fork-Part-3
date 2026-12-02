@@ -1,0 +1,62 @@
+@using System.Data
+@{
+    DataTable reservations = (DataTable)ViewData["MyReservations"];
+}
+<div class="container mb-5">
+    <div class="account-card my-reservations">
+        <p class="eyebrow">Your bookings</p>
+        <h2 class="filter-title">My Reservations</h2>
+        <p class="filter-hint">Updates from the restaurant show up here as they happen.</p>
+
+        <div id="myResNotice" class="live-notice live-hidden">
+            <span id="myResNoticeText"></span>
+            <a id="myResNoticeLink" href="#" class="btn btn-wtf btn-sm live-hidden">Open messages</a>
+        </div>
+
+        @if (ViewData["ReservationsError"] != null)
+        {
+            <span class="validation-summary d-block">@ViewData["ReservationsError"]</span>
+        }
+        else if (reservations.Rows.Count == 0)
+        {
+            <p class="results-criteria mb-0">You don't have any upcoming reservations. Find a restaurant and click Reserve a Table on its page.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle results-grid reservation-grid">
+                    <thead>
+                        <tr class="grid-header">
+                            <th>Restaurant</th>
+                            <th>Date and time</th>
+                            <th class="text-center">Party</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (DataRow row in reservations.Rows)
+                        {
+                            String status = row["Status"].ToString();
+                            String statusClass = "status-pending";
+                            if (status == "Confirmed")
+                            {
+                                statusClass = "status-confirmed";
+                            }
+
+                            <tr class="grid-row" data-reservation-id="@row["ReservationID"]">
+                                <td class="restaurant-name"><a asp-controller="Restaurant" asp-action="Profile" asp-route-id="@row["RestaurantID"]">@row["RestaurantName"]</a></td>
+                                <td>@Convert.ToDateTime(row["ReservationDate"]).ToString("ddd, MMM d, yyyy h:mm tt")</td>
+                                <td class="score">@row["PartySize"]</td>
+                                <td class="@statusClass">@status</td>
+                                <td><a asp-controller="Reservation" asp-action="ReservationChat" asp-route-id="@row["ReservationID"]" class="btn-view">Message</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+<script src="~/lib/microsoft/signalr/dist/browser/signalr.min.js"></script>
+<script src="~/js/myReservations.js" asp-append-version="true"></script>
