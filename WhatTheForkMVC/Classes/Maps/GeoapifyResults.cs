@@ -38,32 +38,4 @@ namespace WhatTheForkMVC.Classes.Maps
         public double? Time { get; set; }
         public int TargetIndex { get; set; }
     }
-
-    public class RouteResponse
-    {
-        public List<RouteResult> Results { get; set; }
-    }
-
-    public class RouteResult
-    {
-        public double Distance { get; set; }
-        public double Time { get; set; }
-        public List<RouteLeg> Legs { get; set; }
-    }
-
-    public class RouteLeg
-    {
-        public List<RouteStep> Steps { get; set; }
-    }
-
-    public class RouteStep
-    {
-        public double Distance { get; set; }
-        public RouteInstruction Instruction { get; set; }
-    }
-
-    public class RouteInstruction
-    {
-        public String Text { get; set; }
-    }
 }

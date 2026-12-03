@@ -212,8 +212,6 @@ GO
 
 ALTER TABLE [dbo].[TP_SavedSearch] ADD CONSTRAINT [TP_FK_SavedSearch_UserAccount] FOREIGN KEY ([UserID]) REFERENCES [dbo].[TP_UserAccount] ([UserID]);
 GO
-<<<<<<< Updated upstream
-=======
 
 CREATE TABLE TP_SearchLog (
     SearchLogID int IDENTITY(1,1) PRIMARY KEY,
@@ -234,4 +232,3 @@ CREATE TABLE [dbo].[TP_RestaurantLocation] (
     CONSTRAINT [TP_PK_RestaurantLocation] PRIMARY KEY CLUSTERED ([RestaurantID])
 );
 GO
->>>>>>> Stashed changes

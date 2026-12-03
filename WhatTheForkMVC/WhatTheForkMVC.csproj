@@ -4,22 +4,16 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>1837959c-f457-4616-9e07-12456a464074</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
-<<<<<<< Updated upstream
-=======
     <PackageReference Include="Anthropic" Version="13.16.0" />
->>>>>>> Stashed changes
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNet.WebPages" Version="3.3.0" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
-<<<<<<< Updated upstream
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
-=======
     <PackageReference Include="Microsoft.Extensions.AI" Version="11.0.1" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
->>>>>>> Stashed changes
   </ItemGroup>
 
   <ItemGroup>

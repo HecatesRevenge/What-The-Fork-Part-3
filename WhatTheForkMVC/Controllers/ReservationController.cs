@@ -1,9 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Data;
 using WhatTheForkMVC.Classes;
 using WhatTheForkMVC.Classes.Login;
 using WhatTheForkMVC.Classes.Reservation;
 using WhatTheForkMVC.Database;
+using WhatTheForkMVC.Hubs;
 
 namespace WhatTheForkMVC.Controllers
 {
@@ -13,6 +15,7 @@ namespace WhatTheForkMVC.Controllers
         AccountDB objAccountDB = new AccountDB();
         ReservationValidator objValidator = new ReservationValidator();
         ReservationEmail objReservationEmail = new ReservationEmail();
+        IHubContext<RestaurantHub> restaurantHub;
 
         int restaurantID = 0;
         String restaurantName = "";
@@ -122,6 +125,8 @@ namespace WhatTheForkMVC.Controllers
                 return View("MakeReservation", objReservation);
             }
 
+            SendLiveUpdate(objReservation.RestaurantID, objReservation, "New");
+
             String emailResult = EmailRepresentative(objReservation);
             String restaurantName = ViewData["RestaurantName"].ToString();
 
@@ -188,6 +193,8 @@ namespace WhatTheForkMVC.Controllers
                 ViewData["Error"] = "That reservation couldn't be confirmed right now. Please try again later.";
                 return ShowReservations(filter);
             }
+
+            SendLiveUpdate(restaurantID, objReservation, "Confirmed");
 
             ShowSuccess("The reservation for " + objReservation.ContactName + " was confirmed.",
                 objReservationEmail.SendConfirmed(restaurantName, objReservation), objReservation);
@@ -289,6 +296,8 @@ namespace WhatTheForkMVC.Controllers
                 return ShowReservations(filter);
             }
 
+            SendLiveUpdate(restaurantID, objReservation, "Changed");
+
             ShowSuccess("The reservation for " + objReservation.ContactName + " was changed.",
                 objReservationEmail.SendChanged(restaurantName, objReservation), objReservation);
             return ShowReservations(filter);
@@ -331,6 +340,7 @@ namespace WhatTheForkMVC.Controllers
                 }
                 else
                 {
+                    SendLiveUpdate(restaurantID, objReservation, "Deleted");
                     ShowSuccess("The reservation for " + objReservation.ContactName + " was deleted.",
                         objReservationEmail.SendCancelled(restaurantName, objReservation), objReservation);
                 }
@@ -555,8 +565,6 @@ namespace WhatTheForkMVC.Controllers
             return View("ManageReservation", objTable);
         }
 
-<<<<<<< Updated upstream
-=======
         public ReservationController(IHubContext<RestaurantHub> restaurantHub)
         {
             this.restaurantHub = restaurantHub;
@@ -612,7 +620,6 @@ namespace WhatTheForkMVC.Controllers
             {
                 return Json(new { joined = false });
             }
->>>>>>> Stashed changes
 
             await restaurantHub.Groups.AddToGroupAsync(connectionId, RestaurantHub.UserGroupName(objUser.UserID));
             return Json(new { joined = true });

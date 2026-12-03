@@ -1,21 +1,18 @@
 ﻿@{
     ViewData["Title"] = "Log In";
 }
-<div class="search-hero">
-    <p class="eyebrow">Welcome back</p>
-    <h1>Log into What the Fork</h1>
-    <p class="lead">
-        Reviewers can write and manage reviews.
-        Resturants representives can mange their resturarant.
-    </p>
+<div class="search-hero account-hero">
+    <div class="container">
+        <h1>Welcome back to What The Fork</h1>
+    </div>
 </div>
 
 <div class="container search-main">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-5">
+        <div class="col-md-7 col-lg-5 col-xl-4">
             <div class="account-card">
-                <h2 class="filter-title">Log In</h2>
-                <p class="filter-hint">Enter the username and password. Passwords are case senstive</p>
+                <div class="account-mark"><span class="brand-mark"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 2h1.4v6.2h1.1V2h1.4v6.2H13V2h1.4v7.3a3 3 0 0 1-2.2 2.9V22h-1.8V12.2A3 3 0 0 1 8 9.3z" /></svg></span></div>
+                <h2 class="filter-title text-center">Log In</h2>
 
                 @if (ViewData["Message"] != null)
                 {
@@ -34,25 +31,27 @@
 
                 <form asp-controller="Account" asp-action="Login" method="post">
                     <div class="account-field">
-                        <label Ifor="username" class="filter-label">Username</label>
+                        <label for="username" class="filter-label">Username</label>
                         <input type="text" id="username" name="username" class="form-control mt-1" />
                     </div>
 
                     <div class="account-field">
-                        <label Ifor="password" class="filter-label">Password</label>
+                        <label for="password" class="filter-label">Password</label>
                         <input type="password" id="password" name="password" class="form-control mt-1" />
                     </div>
 
-                    <div class="account-field">
-                        <input id="remeberMe" name="rememberMe" type="checkbox" class="form-check-input" checked="@ViewData["RememberMe"]" />
-                        <label for="remeberMe" class="filter-label">Remember Me</label>
+                    <div class="account-field account-remember">
+                        <div>
+                            <input id="remeberMe" name="rememberMe" type="checkbox" class="form-check-input" checked="@ViewData["RememberMe"]" />
+                            <label for="remeberMe" class="filter-label">Remember Me</label>
+                        </div>
+                        <a asp-controller="Account" asp-action="DeleteCookie">Clear saved username</a>
                     </div>
 
-                    <input type="submit" value="Log In" class="btn btn-wtf w-100 mt-3" />
+                    <input type="submit" value="Log In" class="btn btn-wtf w-100 mt-2" />
 
                 </form>
-                <p class="account-switch"><a asp-controller="Account" asp-action="DeleteCookie">Clear saved username</a></p>
-                <p class="account-switch">Don't have an account? <a asp-controller="Account" asp-action="Register">Register Here</a></p>
+                <p class="account-switch account-footer">Don't have an account? <a asp-controller="Account" asp-action="Register">Register Here</a></p>
 
             </div>
         </div>

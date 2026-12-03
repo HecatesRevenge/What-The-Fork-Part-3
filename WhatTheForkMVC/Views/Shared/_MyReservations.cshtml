@@ -48,7 +48,7 @@
                                 <td class="restaurant-name"><a asp-controller="Restaurant" asp-action="Profile" asp-route-id="@row["RestaurantID"]">@row["RestaurantName"]</a></td>
                                 <td>@Convert.ToDateTime(row["ReservationDate"]).ToString("ddd, MMM d, yyyy h:mm tt")</td>
                                 <td class="score">@row["PartySize"]</td>
-                                <td class="@statusClass">@status</td>
+                                <td><span class="status-pill @statusClass">@status</span></td>
                                 <td><a asp-controller="Reservation" asp-action="ReservationChat" asp-route-id="@row["ReservationID"]" class="btn-view">Message</a></td>
                             </tr>
                         }

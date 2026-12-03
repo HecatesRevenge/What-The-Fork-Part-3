@@ -10,7 +10,6 @@
     <div class="container">
         <p class="eyebrow">Map discovery</p>
         <h1>Restaurants near me</h1>
-        <p class="lead">Enter where you are starting from to see the closest restaurants on a map with real travel times.</p>
     </div>
 </div>
 
@@ -80,13 +79,10 @@
 
             @if (Model != null && Model.Rows.Count > 0)
             {
-                if (ViewData["MapImage"] != null && ViewData["MapImage"].ToString() != "")
-                {
-                    <div class="profile-card">
-                        <img src="@ViewData["MapImage"]" alt="Map of nearby restaurants" class="img-fluid rounded w-100" />
-                        <p class="filter-hint mt-2 mb-0">The blue pin is your starting point. Numbers match the list below.</p>
-                    </div>
-                }
+                <div class="profile-card">
+                    <div id="nearbyMap" class="nearby-map"></div>
+                    <p class="filter-hint mt-2 mb-0">The blue dot is your starting point. Click a numbered pin, then View to open that restaurant.</p>
+                </div>
 
                 <div class="table-responsive">
                     <table class="table align-middle results-grid">
@@ -124,7 +120,6 @@
                                     <td class="score text-center">@row["TravelTime"]</td>
                                     <td class="text-end">
                                         <a asp-controller="Restaurant" asp-action="Profile" asp-route-id="@row["RestaurantID"]" class="btn-view">View</a>
-                                        <a asp-controller="Map" asp-action="Directions" asp-route-id="@row["RestaurantID"]" class="btn-view">Directions</a>
                                     </td>
                                 </tr>
                             }
@@ -135,3 +130,62 @@
         </div>
     </div>
 </div>
+
+@if (ViewData["Pins"] != null && Model != null && Model.Rows.Count > 0)
+{
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .nearby-map { height: 450px; border-radius: 8px; }
+        .map-pin { background: #f08da1; color: #2a0a13; border: 2px solid #fff; border-radius: 50%; width: 30px; height: 30px; line-height: 26px; text-align: center; font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+        .map-popup-name { font-weight: 700; font-size: 1rem; }
+        .leaflet-popup-content a.btn-wtf { color: #2a0a13; padding: 4px 14px; }
+    </style>
+}
+
+@section Scripts {
+    @if (ViewData["Pins"] != null && Model != null && Model.Rows.Count > 0)
+    {
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
+            var pins = @Html.Raw(ViewData["Pins"]);
+            var start = [@ViewData["StartLat"], @ViewData["StartLon"]];
+
+            var map = L.map("nearbyMap");
+            L.tileLayer("https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=@ViewData["MapKey"]", {
+                maxZoom: 20,
+                attribution: "Powered by Geoapify | &copy; OpenStreetMap contributors"
+            }).addTo(map);
+
+            var bounds = [start];
+            L.circleMarker(start, { radius: 9, color: "#ffffff", weight: 2, fillColor: "#3b82f6", fillOpacity: 1 })
+                .addTo(map)
+                .bindPopup("Your starting point");
+
+            for (var i = 0; i < pins.length; i++) {
+                var pin = pins[i];
+                var icon = L.divIcon({ className: "", html: "<div class='map-pin'>" + pin.Number + "</div>", iconSize: [30, 30], iconAnchor: [15, 15] });
+                var popup = document.createElement("div");
+                var pinName = document.createElement("div");
+                pinName.className = "map-popup-name";
+                pinName.textContent = pin.Number + ". " + pin.Name;
+                var pinDetails = document.createElement("div");
+                pinDetails.textContent = pin.Cuisine + " | Rating " + pin.Rating;
+                var pinAddress = document.createElement("div");
+                pinAddress.textContent = pin.Address;
+                var pinLink = document.createElement("a");
+                pinLink.href = pin.ProfileUrl;
+                pinLink.className = "btn btn-wtf btn-sm mt-2";
+                pinLink.textContent = "View";
+                popup.appendChild(pinName);
+                popup.appendChild(pinDetails);
+                popup.appendChild(pinAddress);
+                popup.appendChild(pinLink);
+
+                L.marker([pin.Latitude, pin.Longitude], { icon: icon }).addTo(map).bindPopup(popup);
+                bounds.push([pin.Latitude, pin.Longitude]);
+            }
+
+            map.fitBounds(bounds, { padding: [30, 30] });
+        </script>
+    }
+}

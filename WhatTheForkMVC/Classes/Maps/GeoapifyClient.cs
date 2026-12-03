@@ -27,6 +27,11 @@ namespace WhatTheForkMVC.Classes.Maps
             jsonOptions.PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower;
         }
 
+        public String ApiKey
+        {
+            get { return apiKey; }
+        }
+
         public bool HasKey
         {
             get { return apiKey != null && apiKey != ""; }
@@ -110,52 +115,6 @@ namespace WhatTheForkMVC.Classes.Maps
             return lstTravel;
         }
 
-        public RouteDirections GetDirections(GeoLocation start, GeoLocation end, String mode)
-        {
-            HttpClient client = new HttpClient();
-            String url = apiUrl + "routing?waypoints=" + MakeLatLon(start) + "|" + MakeLatLon(end)
-                + "&mode=" + mode + "&details=instruction_details&format=json&apiKey=" + apiKey;
-            HttpResponseMessage response = client.GetAsync(url).Result;
-
-            if (response.StatusCode == HttpStatusCode.OK || response.IsSuccessStatusCode)
-            {
-                String content = response.Content.ReadAsStringAsync().Result;
-                RouteResponse route = JsonSerializer.Deserialize<RouteResponse>(content, jsonOptions);
-
-                if (route != null && route.Results != null && route.Results.Count > 0)
-                {
-                    RouteResult result = route.Results[0];
-                    RouteDirections directions = new RouteDirections();
-                    directions.Miles = MetersToMiles(result.Distance);
-                    directions.Minutes = Math.Round(result.Time / 60);
-
-                    if (result.Legs != null)
-                    {
-                        foreach (RouteLeg leg in result.Legs)
-                        {
-                            if (leg.Steps != null)
-                            {
-                                foreach (RouteStep step in leg.Steps)
-                                {
-                                    if (step.Instruction != null && step.Instruction.Text != null)
-                                    {
-                                        String stepText = step.Instruction.Text;
-                                        if (step.Distance > 0)
-                                        {
-                                            stepText = stepText + " (" + FormatStepDistance(step.Distance) + ")";
-                                        }
-                                        directions.Steps.Add(stepText);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    return directions;
-                }
-            }
-            return null;
-        }
-
         public String GetMapImage(String markers, int width, int height, GeoLocation center, int zoom)
         {
             HttpClient client = new HttpClient();
@@ -208,11 +167,6 @@ namespace WhatTheForkMVC.Classes.Maps
             return point;
         }
 
-        private String MakeLatLon(GeoLocation place)
-        {
-            return place.Latitude.ToString(culture) + "," + place.Longitude.ToString(culture);
-        }
-
         private String MakeLonLat(GeoLocation place)
         {
             return place.Longitude.ToString(culture) + "," + place.Latitude.ToString(culture);
@@ -221,16 +175,6 @@ namespace WhatTheForkMVC.Classes.Maps
         private double MetersToMiles(double meters)
         {
             return Math.Round(meters / 1609.344, 1);
-        }
-
-        private String FormatStepDistance(double meters)
-        {
-            double feet = meters * 3.28084;
-            if (feet < 1000)
-            {
-                return Math.Round(feet / 10) * 10 + " ft";
-            }
-            return MetersToMiles(meters) + " mi";
         }
 
         private double ToRadians(double degrees)

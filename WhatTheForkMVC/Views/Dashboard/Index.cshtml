@@ -7,7 +7,6 @@
     <div class="container">
         <p class="eyebrow">@ViewData["Eyebrow"]</p>
         <h1>@ViewData["Welcome"]</h1>
-        <p class="lead">@ViewData["Instructions"]</p>
     </div>
 </div>
 
@@ -24,7 +23,7 @@
                 <div class="dashboard-card">
                     <p class="eyebrow">@card.Category</p>
                     <h2>@card.Title</h2>
-                    <p class="dashboard-stat">@card.Stat</p>
+                    <p class="dashboard-stat @(card.Title == "Your Last Search" ? "dashboard-stat-small" : "")" title="@card.Stat">@card.Stat</p>
                     <p class="dashboard-text">@card.Description</p>
                     <a class="btn btn-wtf w-100" href="@Url.Content(card.LinkURL)">@card.LinkText</a>
                 </div>
@@ -32,11 +31,8 @@
         }
     </div>
 </div>
-<<<<<<< Updated upstream
-=======
 @if (ViewData["MyReservations"] != null || ViewData["ReservationsError"] != null)
 {
     <partial name="_MyReservations" />
 }
 <partial name="_ChatWindow" />
->>>>>>> Stashed changes

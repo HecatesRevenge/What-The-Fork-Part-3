@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Data;
+using System.Text.Json;
 using WhatTheForkMVC.Classes.Maps;
 using WhatTheForkMVC.Database;
 
@@ -70,17 +71,29 @@ namespace WhatTheForkMVC.Controllers
                     ViewData["ResultCount"] = objResults.Rows.Count + " restaurants within " + maxMiles + " miles";
                 }
 
-                String markers = objMapHelper.Geoapify.MakeMarker(start, "#3b82f6", "");
+                List<MapPin> lstPins = new List<MapPin>();
                 foreach (DataRow row in objResults.Rows)
                 {
-                    GeoLocation place = new GeoLocation(Convert.ToDouble(row["Latitude"]), Convert.ToDouble(row["Longitude"]), "");
-                    markers = markers + "|" + objMapHelper.Geoapify.MakeMarker(place, "#e4572e", row["Number"].ToString());
+                    MapPin pin = new MapPin();
+                    pin.Number = Convert.ToInt32(row["Number"]);
+                    pin.Name = row["RestaurantName"].ToString();
+                    pin.Cuisine = row["CuisineName"].ToString();
+                    pin.Address = row["StreetAddress"] + ", " + row["City"] + ", " + row["State"];
+                    pin.Rating = "New";
+                    if (row["OverallRating"] != DBNull.Value)
+                    {
+                        pin.Rating = String.Format("{0:0.0}", row["OverallRating"]);
+                    }
+                    pin.Latitude = Convert.ToDouble(row["Latitude"]);
+                    pin.Longitude = Convert.ToDouble(row["Longitude"]);
+                    pin.ProfileUrl = Url.Content("~/Restaurant/Profile/" + row["RestaurantID"]);
+                    lstPins.Add(pin);
                 }
 
-                if (objResults.Rows.Count > 0)
-                {
-                    ViewData["MapImage"] = objMapHelper.Geoapify.GetMapImage(markers, 800, 450, null, 0);
-                }
+                ViewData["Pins"] = JsonSerializer.Serialize(lstPins);
+                ViewData["StartLat"] = start.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                ViewData["StartLon"] = start.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                ViewData["MapKey"] = objMapHelper.Geoapify.ApiKey;
 
                 return View("Nearby", objResults);
             }
@@ -90,127 +103,6 @@ namespace WhatTheForkMVC.Controllers
             }
 
             return View("Nearby");
-        }
-
-        public IActionResult Directions(int id)
-        {
-            if (!LoadRestaurant(id))
-            {
-                return View("Directions");
-            }
-
-            String address = "";
-            if (HttpContext.Session.GetString("MapAddress") != null)
-            {
-                address = HttpContext.Session.GetString("MapAddress");
-            }
-
-            String mode = "drive";
-            if (HttpContext.Session.GetString("MapMode") != null)
-            {
-                mode = HttpContext.Session.GetString("MapMode");
-            }
-
-            ViewData["Address"] = address;
-            ViewData["Mode"] = mode;
-            return View("Directions");
-        }
-
-        [HttpPost]
-        public IActionResult Directions(int id, String address, String mode)
-        {
-            if (address == null)
-            {
-                address = "";
-            }
-            address = address.Trim();
-            mode = CheckMode(mode);
-            ViewData["Address"] = address;
-            ViewData["Mode"] = mode;
-
-            if (!LoadRestaurant(id))
-            {
-                return View("Directions");
-            }
-
-            if (address == "")
-            {
-                ViewData["Validation"] = "Please enter the address you are coming from.";
-                return View("Directions");
-            }
-
-            if (!objMapHelper.Geoapify.HasKey)
-            {
-                ViewData["Error"] = "The map service isn't set up yet. Add a Geoapify API key to appsettings.json.";
-                return View("Directions");
-            }
-
-            try
-            {
-                GeoLocation start = objMapHelper.Geoapify.FindAddress(address);
-                if (start == null)
-                {
-                    ViewData["Validation"] = "We couldn't find that address. Try adding a city and state or a ZIP code.";
-                    return View("Directions");
-                }
-
-                GeoLocation end = objMapHelper.GetRestaurantLocation(id);
-                if (end == null)
-                {
-                    ViewData["Error"] = "We couldn't find this restaurant on the map.";
-                    return View("Directions");
-                }
-
-                HttpContext.Session.SetString("MapAddress", address);
-                HttpContext.Session.SetString("MapMode", mode);
-
-                RouteDirections objDirections = objMapHelper.Geoapify.GetDirections(start, end, mode);
-                if (objDirections == null)
-                {
-                    ViewData["Error"] = "We couldn't find a route between those places. Try another way to travel.";
-                    return View("Directions");
-                }
-
-                ViewData["StartAddress"] = start.FormattedAddress;
-                ViewData["Directions"] = objDirections;
-
-                String markers = objMapHelper.Geoapify.MakeMarker(start, "#3b82f6", "A") + "|"
-                    + objMapHelper.Geoapify.MakeMarker(end, "#e4572e", "B");
-                ViewData["MapImage"] = objMapHelper.Geoapify.GetMapImage(markers, 800, 450, null, 0);
-            }
-            catch (Exception ex)
-            {
-                ViewData["Error"] = "We couldn't get directions right now. Please try again later.";
-            }
-
-            return View("Directions");
-        }
-
-        private bool LoadRestaurant(int id)
-        {
-            try
-            {
-                DataSet dsRestaurant = objRestaurantDB.GetRestaurant(id);
-                if (dsRestaurant.Tables[0].Rows.Count == 0)
-                {
-                    ViewData["MessageTitle"] = "Restaurant not found";
-                    ViewData["MessageText"] = "We couldn't find that restaurant. Try searching again.";
-                    return false;
-                }
-
-                DataRow restaurant = dsRestaurant.Tables[0].Rows[0];
-                ViewData["RestaurantID"] = id;
-                ViewData["RestaurantName"] = restaurant["RestaurantName"].ToString();
-                ViewData["RestaurantAddress"] = objMapHelper.MakeAddress(restaurant["StreetAddress"].ToString(),
-                    restaurant["City"].ToString(), restaurant["State"].ToString(), restaurant["ZipCode"].ToString());
-                return true;
-            }
-            catch (Exception ex)
-            {
-                ViewData["MessageTitle"] = "Something went wrong";
-                ViewData["MessageText"] = "Error loading restaurant. Please try again later.";
-                return false;
-            }
         }
 
         private DataTable FindNearby(GeoLocation start, int maxMiles)
